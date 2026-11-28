@@ -1,3 +1,4 @@
+import httpx
 from fastapi.testclient import TestClient
 from fastapi.responses import JSONResponse
 
@@ -101,3 +102,60 @@ def test_openapi_json_includes_health_and_remote_service_paths(monkeypatch):
     assert "/health" in response.json()["paths"]
     assert "/vehicles" in response.json()["paths"]
     app.openapi_schema = None
+
+
+def test_proxy_forwards_json_body_and_bearer_token(monkeypatch):
+    received = {}
+
+    class FakeAsyncClient:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def request(self, **kwargs):
+            received.update(kwargs)
+            return httpx.Response(201, json={"created": True})
+
+    monkeypatch.setattr("gateway.proxy_utils.httpx.AsyncClient", FakeAsyncClient)
+
+    response = TestClient(app).post(
+        "/vehicles",
+        json={"registration_no": "TEST-123"},
+        headers={"Authorization": "Bearer test-token"},
+    )
+
+    assert response.status_code == 201
+    assert received["headers"]["authorization"] == "Bearer test-token"
+    assert received["content"] == b'{"registration_no":"TEST-123"}'
+    assert received["url"] == "http://127.0.0.1:8002/vehicles"
+
+
+def test_proxy_returns_503_when_service_is_unavailable(monkeypatch):
+    class OfflineAsyncClient:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def request(self, **kwargs):
+            request = httpx.Request("GET", kwargs["url"])
+            raise httpx.ConnectError("service offline", request=request)
+
+    monkeypatch.setattr(
+        "gateway.proxy_utils.httpx.AsyncClient",
+        OfflineAsyncClient,
+    )
+
+    response = TestClient(app).get("/vehicles")
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "SERVICE_UNAVAILABLE"

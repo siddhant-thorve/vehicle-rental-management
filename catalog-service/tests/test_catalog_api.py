@@ -1,3 +1,9 @@
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.main import app
+
+
 def test_create_category_and_tariff(client):
     category = client.post(
         "/vehicle-categories",
@@ -48,3 +54,44 @@ def test_tariff_requires_existing_category(client):
     )
 
     assert response.status_code == 404
+
+
+def test_customer_cannot_create_category(client, user_data):
+    user_data.update(role="CUSTOMER")
+
+    response = client.post(
+        "/vehicle-categories",
+        json={"name": "Economy", "seating_capacity": 4},
+    )
+
+    assert response.status_code == 403
+
+
+def test_category_not_found_returns_404(client):
+    response = client.get("/vehicle-categories/999")
+
+    assert response.status_code == 404
+
+
+def test_category_validation_returns_422(client):
+    response = client.post("/vehicle-categories", json={})
+
+    assert response.status_code == 422
+
+
+def test_category_database_error_returns_500(client, monkeypatch):
+    def fail_create_category(*args, **kwargs):
+        raise SQLAlchemyError("database unavailable")
+
+    monkeypatch.setattr(
+        "app.routers.catalog.repositories.create_category",
+        fail_create_category,
+    )
+    error_client = TestClient(app, raise_server_exceptions=False)
+
+    response = error_client.post(
+        "/vehicle-categories",
+        json={"name": "Economy", "seating_capacity": 4},
+    )
+
+    assert response.status_code == 500

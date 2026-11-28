@@ -101,6 +101,13 @@ def run_service_tests(service: str, report_dir: Path) -> dict:
         "-q",
         f"--junitxml={report_file}",
     ]
+    if service == "api-gateway":
+        command.extend(["--cov=gateway", "--cov=main"])
+    else:
+        command.append("--cov=app")
+    command.extend(
+        ["--cov-report=term-missing:skip-covered", "--cov-fail-under=70"]
+    )
     result = subprocess.run(
         command,
         cwd=service_dir,
@@ -216,7 +223,8 @@ def main() -> int:
     print(
         "Note: each story or rule counts as covered only when its mapped test "
         "exists and all matching test cases pass. These percentages measure "
-        "tested requirement checks, not line coverage or full certification."
+        "tested requirement checks, not line coverage or full certification. "
+        "Line coverage is reported separately for each test suite."
     )
     all_criteria_passed = (
         passed_criteria == total_criteria and passed_rules == total_rules

@@ -6,6 +6,12 @@ from app.schemas.api import ReturnRequest
 from app.services.operations import calculate_invoice
 
 
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.main import app
+
+
 def test_health_endpoint(client):
     response = client.get("/health")
 
@@ -47,3 +53,46 @@ def test_invoice_calculation_uses_rental_and_tariff_data():
     assert invoice.total_amount == Decimal("129.80")
     assert invoice.deposit_adjusted == Decimal("50.00")
     assert invoice.payable_amount == Decimal("79.80")
+
+
+def test_customer_cannot_record_vehicle_pickup(client, user_data):
+    user_data["role"] = "CUSTOMER"
+
+    response = client.post(
+        "/rentals/22/pickup",
+        json={"odometer_out": 100, "fuel_out": 80},
+    )
+
+    assert response.status_code == 403
+
+
+def test_missing_invoice_returns_404(client):
+    response = client.get("/invoices/999")
+
+    assert response.status_code == 404
+
+
+def test_pickup_validation_returns_422(client):
+    response = client.post("/rentals/22/pickup", json={})
+
+    assert response.status_code == 422
+
+
+def test_pickup_database_error_returns_500(client, monkeypatch):
+    monkeypatch.setattr("app.routers.operations.fetch_booking", lambda _: _booking())
+
+    def fail_record_pickup(*args, **kwargs):
+        raise SQLAlchemyError("database unavailable")
+
+    monkeypatch.setattr(
+        "app.routers.operations.record_pickup",
+        fail_record_pickup,
+    )
+    error_client = TestClient(app, raise_server_exceptions=False)
+
+    response = error_client.post(
+        "/rentals/22/pickup",
+        json={"odometer_out": 100, "fuel_out": 80},
+    )
+
+    assert response.status_code == 500

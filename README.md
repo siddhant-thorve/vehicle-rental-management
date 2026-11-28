@@ -118,7 +118,7 @@ Open your browser to:
 ```powershell
 python .\run_all_tests.py
 ```
-This runs the `tests/` folder for each service one at a time. A requirement counts as covered only when its mapped test exists and passes. The summary reports the 23 detailed user stories and gateway routing criterion, plus the 10 tracked business rules, separately. These percentages are requirement-test pass rates, not line coverage or proof that every possible behavior has been tested. The common security/API guidelines are not included in these scores.
+This runs the `tests/` folder for each service one at a time, reports line coverage, and fails if any service is below 70%. A requirement counts as covered only when its mapped test exists and passes. The summary reports the 23 detailed user stories and gateway routing criterion, plus the 10 tracked business rules, separately. These percentages are requirement-test pass rates, not line coverage or proof that every possible behavior has been tested. The common security/API guidelines are not included in these scores. See [TESTING.md](./TESTING.md) for the latest measured results and known gaps.
 
 ### Step 7: Stop All Services When Done
 ```powershell
