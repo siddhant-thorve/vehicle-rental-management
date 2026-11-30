@@ -1,6 +1,10 @@
+import logging
+
 import httpx
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
+
+logger = logging.getLogger("api-gateway")
 
 
 async def forward_request(service_url: str, request: Request, service_path: str):
@@ -24,6 +28,7 @@ async def forward_request(service_url: str, request: Request, service_path: str)
                 content=await request.body(),
             )
     except httpx.RequestError as error:
+        logger.error("Request to backend service failed: %s", type(error).__name__)
         return JSONResponse(
             status_code=503,
             content={

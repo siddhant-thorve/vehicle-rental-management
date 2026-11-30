@@ -19,6 +19,14 @@ def test_unknown_service_prefix_returns_not_found():
     assert response.status_code == 404
 
 
+def test_gateway_logs_request(caplog):
+    with caplog.at_level("INFO", logger="api-gateway"):
+        response = TestClient(app).get("/not-a-service")
+
+    assert response.status_code == 404
+    assert "GET /not-a-service -> 404" in caplog.text
+
+
 def test_vehicle_route_forwards_to_fleet_service(monkeypatch):
     received = {}
 
