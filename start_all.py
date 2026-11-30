@@ -47,7 +47,6 @@ def start():
     ]
     ensure_ports_available(services)
 
-    # Windows flags to ensure background processes survive after script exits
     DETACHED = 0x00000008 | 0x00000200 if sys.platform == "win32" else 0
 
     for name, port in services:
