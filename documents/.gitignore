@@ -1,0 +1,12 @@
+*
+!.gitignore
+!.gitkeep
+!README.md
+!shared/
+!shared/**
+!customer/
+!customer/**
+!branch_staff/
+!branch_staff/**
+!admin/
+!admin/**

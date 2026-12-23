@@ -1,0 +1,52 @@
+BRANCH STAFF RENTAL GUIDE
+
+ACCESS
+- Branch staff access is limited to the branch assigned in the authenticated
+  access token.
+- The chatbot uses that verified branch assignment when requesting fleet or
+  booking data. A branch name or ID typed in a question cannot expand access.
+- Do not request, copy, or disclose another branch's bookings or customer data.
+- Administrators have different permissions; this guide does not grant admin
+  access.
+
+BRANCH OPERATIONS
+- Fleet Service owns branch and vehicle records (local default port 8002).
+- Branch staff may ask for vehicle status or booking information for their
+  assigned branch, subject to the existing service authorization.
+- The Booking Service's GET /bookings/branch endpoint supports an optional
+  single-date filter. Unsupported date-range requests must not be presented as
+  complete monthly or weekly results.
+- When a vehicle is picked up or returned, branch staff should follow the
+  pickup and return workflows below.
+- Pickup workflow:
+  - Confirm the booking is in CONFIRMED status and belongs to your assigned
+    branch. The Rental Operations Service checks both conditions.
+  - Record the vehicle's current odometer reading and fuel percentage.
+  - Use the authorized Rental Operations workflow to submit
+    POST /rentals/{booking_id}/pickup with odometer_out and fuel_out.
+  - A successful pickup records the rental, changes the booking to IN_PROGRESS,
+    and changes the vehicle status to BOOKED.
+- Return workflow:
+  - Confirm the booking is IN_PROGRESS and belongs to your assigned branch.
+  - Record the return odometer reading and fuel percentage. The odometer reading
+    must not be lower than the pickup reading.
+  - Record any applicable fuel charge, damage charge, or damage notes.
+  - Use the authorized Rental Operations workflow to submit
+    POST /rentals/{booking_id}/return with odometer_in and fuel_in.
+  - A successful return completes the booking, changes the vehicle status to
+    AVAILABLE, and generates the settlement invoice.
+- The chatbot only explains these steps. It does not record pickups, returns,
+  charges, or invoice changes.
+
+CURRENT TARIFFS
+- Current rates belong to the Catalog & Pricing Service (local default port
+  8005), not to a branch-specific document.
+- Ask by category name or category ID. The assistant reads the current tariff
+  through the Catalog Service rather than inventing or reusing an old rate.
+- Tariff fields can include hourly, daily, and weekly rates, free kilometres per
+  day, extra kilometre and extra hour rates, deposit, and effective date.
+
+PRIVACY
+Only access customer booking details for authorized branch work. Do not place
+customer-specific data in shared project documents or send it to an unauthorized
+user.
